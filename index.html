@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Growlee — AI Video Generation for Education</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg: #09090b; --surface: #111113; --text-primary: #ededed;
+            --text-secondary: #888; --text-tertiary: #555; --border: #1a1a1d; --max-width: 1180px;
+        }
+        html { scroll-behavior: smooth; }
+        body { font-family: 'Inter', -apple-system, system-ui, sans-serif; background: var(--bg); color: var(--text-primary); -webkit-font-smoothing: antialiased; line-height: 1.6; overflow-x: hidden; }
+        h1, h2, h3 { font-family: 'Space Grotesk', 'Inter', sans-serif; }
+        ::selection { background: rgba(255,255,255,0.12); }
+        a { color: inherit; text-decoration: none; }
+        .container { max-width: var(--max-width); margin: 0 auto; padding: 0 40px; }
+
+        /* HEADER */
+        header { position: fixed; top: 0; left: 0; right: 0; z-index: 50; background: rgba(9,9,11,0.7); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-bottom: 1px solid var(--border); }
+        .header-inner { max-width: var(--max-width); margin: 0 auto; padding: 0 40px; height: 56px; display: flex; align-items: center; justify-content: space-between; }
+        .logo { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; letter-spacing: -0.2px; }
+        .logo-mark { width: 24px; height: 24px; border-radius: 2px; background: var(--text-primary); color: var(--bg); display: grid; place-items: center; font-size: 13px; font-weight: 600; }
+        .header-nav { display: flex; align-items: center; gap: 32px; }
+        .header-nav a { font-size: 13px; color: var(--text-secondary); transition: color 0.15s; }
+        .header-nav a:hover { color: var(--text-primary); }
+        .header-btn { font-size: 13px; padding: 6px 16px; border-radius: 0; border: 1px solid #222; background: rgba(255,255,255,0.04); color: var(--text-secondary); cursor: pointer; font-family: inherit; transition: all 0.2s ease; }
+        .header-btn:hover { color: var(--text-primary); border-color: #333; background: rgba(255,255,255,0.07); }
+        .header-btn:active { transform: scale(0.96); }
+
+        /* HERO — centered layout with side animations */
+        .hero-section { min-height: 100vh; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+        .hero-canvas-left, .hero-canvas-right { position: absolute; top: 0; height: 100%; width: 35%; pointer-events: none; }
+        .hero-canvas-left { left: 0; }
+        .hero-canvas-right { right: 0; }
+        .hero-canvas-left canvas, .hero-canvas-right canvas { width: 100%; height: 100%; }
+        /* Fade canvases toward center */
+        .hero-canvas-left::after { content: ''; position: absolute; top: 0; right: 0; width: 60%; height: 100%; background: linear-gradient(90deg, transparent, var(--bg)); z-index: 2; pointer-events: none; }
+        .hero-canvas-right::after { content: ''; position: absolute; top: 0; left: 0; width: 60%; height: 100%; background: linear-gradient(270deg, transparent, var(--bg)); z-index: 2; pointer-events: none; }
+        /* Fade bottom */
+        .hero-canvas-left::before, .hero-canvas-right::before { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 160px; background: linear-gradient(0deg, var(--bg), transparent); z-index: 2; pointer-events: none; }
+
+        .hero-center { position: relative; z-index: 5; text-align: center; padding: 160px 40px 80px; max-width: 720px; }
+        .hero-brand { font-family: 'Space Grotesk', sans-serif; font-size: 64px; font-weight: 700; letter-spacing: 12px; text-transform: uppercase; margin-bottom: 32px; }
+        .hero-tagline { font-size: 16px; color: var(--text-secondary); line-height: 1.7; margin-bottom: 32px; letter-spacing: 0.2px; }
+        .hero-tagline .highlight { color: var(--text-primary); font-weight: 500; border-bottom: 1px solid rgba(255,255,255,0.2); padding-bottom: 1px; }
+        .hero-intro { font-size: 15px; color: var(--text-secondary); line-height: 1.75; margin-bottom: 40px; }
+        .hero-intro strong { color: var(--text-primary); font-weight: 600; font-style: italic; }
+        .hero-sub { font-size: 13px; color: var(--text-tertiary); margin-top: 20px; letter-spacing: 0.3px; }
+
+        .hero-actions { display: flex; align-items: center; justify-content: center; gap: 16px; }
+        .btn-primary { display: inline-flex; align-items: center; gap: 6px; height: 46px; padding: 0 28px; background: var(--text-primary); color: var(--bg); font-size: 14px; font-weight: 500; font-family: inherit; border-radius: 0; border: none; cursor: pointer; transition: all 0.2s ease; }
+        .btn-primary:hover { background: #fff; box-shadow: 0 1px 12px rgba(255,255,255,0.1), 0 0 0 1px rgba(255,255,255,0.15); }
+        .btn-primary:active { transform: scale(0.97); }
+        .btn-primary .arrow, .btn-secondary .arrow { transition: transform 0.2s ease; font-size: 15px; }
+        .btn-primary:hover .arrow, .btn-secondary:hover .arrow { transform: translateX(2px); }
+        .btn-secondary { display: inline-flex; align-items: center; gap: 6px; height: 46px; padding: 0 28px; background: rgba(255,255,255,0.03); color: var(--text-secondary); font-size: 14px; font-weight: 500; font-family: inherit; border-radius: 0; border: 1px solid var(--border); cursor: pointer; transition: all 0.2s ease; }
+        .btn-secondary:hover { color: var(--text-primary); border-color: #2a2a2a; background: rgba(255,255,255,0.05); }
+        .btn-secondary:active { transform: scale(0.97); }
+
+        /* Canvas label overlay */
+        .canvas-label { position: absolute; bottom: 140px; right: 40px; z-index: 3; text-align: right; display: none; }
+        .canvas-label .title { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: rgba(255,255,255,0.2); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 4px; }
+        .canvas-label .sub { font-size: 12px; color: rgba(255,255,255,0.1); }
+
+        /* STATS */
+        .stats { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+        .stat { padding: 40px 32px; border-right: 1px solid var(--border); }
+        .stat:last-child { border-right: none; }
+        .stat-value { font-size: 28px; font-weight: 600; letter-spacing: -0.8px; margin-bottom: 4px; }
+        .stat-label { font-size: 13px; color: var(--text-tertiary); }
+
+        /* PROBLEMS */
+        .problems { padding: 96px 0; }
+        .section-header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 48px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+        .section-tag { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text-tertiary); letter-spacing: 0.5px; }
+        .section-title { font-size: 14px; color: var(--text-secondary); }
+        .problems-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 0; overflow: hidden; }
+        .problem-card { background: var(--bg); padding: 28px; transition: background 0.2s; }
+        .problem-card:hover { background: var(--surface); }
+        .problem-num { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-tertiary); margin-bottom: 10px; }
+        .problem-card h3 { font-size: 14px; font-weight: 500; line-height: 1.5; margin-bottom: 6px; }
+        .problem-card p { font-size: 13px; color: var(--text-tertiary); line-height: 1.6; }
+        .problem-card.full { grid-column: 1 / -1; }
+
+        /* HOW IT WORKS */
+        .how-section { padding: 96px 0; border-top: 1px solid var(--border); }
+        .how-section h2 { font-size: 34px; font-weight: 700; letter-spacing: -1.2px; margin-bottom: 8px; }
+        .how-section .desc { font-size: 15px; color: var(--text-secondary); margin-bottom: 56px; }
+        .flow { display: flex; align-items: center; gap: 12px; margin-bottom: 48px; }
+        .flow-step { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--text-secondary); padding: 6px 16px; border: 1px solid var(--border); border-radius: 0; transition: all 0.15s; }
+        .flow-step:hover { color: var(--text-primary); border-color: #333; }
+        .flow-arrow { color: var(--text-tertiary); font-size: 13px; }
+        .steps-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 0; overflow: hidden; }
+        .step-item { background: var(--bg); padding: 32px 28px; transition: background 0.2s; }
+        .step-item:hover { background: var(--surface); }
+        .step-icon { width: 40px; height: 40px; border-radius: 0; background: rgba(255,255,255,0.04); border: 1px solid var(--border); display: grid; place-items: center; margin-bottom: 20px; }
+        .step-icon svg { width: 18px; height: 18px; stroke: var(--text-secondary); fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+        .step-num { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-tertiary); margin-bottom: 12px; }
+        .step-item h3 { font-size: 16px; font-weight: 600; margin-bottom: 8px; letter-spacing: -0.3px; }
+        .step-item p { font-size: 14px; color: var(--text-secondary); line-height: 1.65; }
+
+        /* TEAM */
+        .team { padding: 96px 0; border-top: 1px solid var(--border); }
+        .team h2 { font-size: 34px; font-weight: 700; letter-spacing: -1.2px; margin-bottom: 12px; }
+        .team .desc { font-size: 15px; color: var(--text-secondary); line-height: 1.65; max-width: 480px; margin-bottom: 28px; }
+        .tags { display: flex; gap: 8px; }
+        .tag { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text-tertiary); padding: 6px 14px; border: 1px solid var(--border); border-radius: 0; transition: all 0.15s; }
+        .tag:hover { color: var(--text-secondary); border-color: #333; }
+
+        /* CTA */
+        .cta { padding: 120px 0; border-top: 1px solid var(--border); text-align: center; }
+        .cta h2 { font-size: 38px; font-weight: 700; letter-spacing: -1.5px; margin-bottom: 12px; }
+        .cta .desc { font-size: 15px; color: var(--text-secondary); margin-bottom: 36px; }
+
+        /* FOOTER */
+        footer { border-top: 1px solid var(--border); padding: 24px 0; }
+        .footer-inner { display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: var(--text-tertiary); }
+        .footer-inner a { color: var(--text-secondary); transition: color 0.15s; }
+        .footer-inner a:hover { color: var(--text-primary); }
+
+        /* REVEAL */
+        .reveal { opacity: 0; transform: translateY(12px); transition: opacity 0.5s ease, transform 0.5s ease; }
+        .reveal.show { opacity: 1; transform: none; }
+
+        @media (max-width: 900px) {
+            .hero-canvas-left, .hero-canvas-right { width: 50%; opacity: 0.4; }
+            .hero-brand { font-size: 36px; letter-spacing: 6px; }
+            .hero-center { padding: 120px 24px 60px; }
+            .stats { grid-template-columns: repeat(2, 1fr); }
+            .stat:nth-child(2) { border-right: none; }
+            .problems-grid, .steps-row { grid-template-columns: 1fr; }
+            .problem-card.full { grid-column: auto; }
+            .how-section h2, .team h2 { font-size: 26px; }
+            .cta h2 { font-size: 28px; }
+            .flow { flex-wrap: wrap; gap: 8px; }
+            .hero-actions { flex-direction: column; align-items: flex-start; }
+            .header-nav a.hide-mobile { display: none; }
+            .footer-inner { flex-direction: column; gap: 8px; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-inner">
+        <a href="#" class="logo"><div class="logo-mark">G</div> Growlee</a>
+        <div class="header-nav">
+            <a href="#how" class="hide-mobile">How it works</a>
+            <a href="#team" class="hide-mobile">Team</a>
+            <button class="header-btn" onclick="document.getElementById('waitlist').scrollIntoView({behavior:'smooth'})">Get early access</button>
+        </div>
+    </div>
+</header>
+
+<!-- HERO -->
+<section class="hero-section">
+    <div class="hero-canvas-left"><canvas id="heroCanvasLeft"></canvas></div>
+    <div class="hero-canvas-right"><canvas id="heroCanvasRight"></canvas></div>
+    <div class="hero-center reveal">
+        <h1 class="hero-brand">Growlee</h1>
+        <p class="hero-tagline"><span class="highlight">The world's fastest deterministic infrastructure for educational video generation.</span></p>
+        <p class="hero-intro">Introducing <strong>Axiom</strong> &mdash; generate high quality explainer videos from a single text prompt in &lt;&nbsp;8 seconds.</p>
+        <div class="hero-actions">
+            <a href="#waitlist" class="btn-primary">Join the Waitlist <span class="arrow">&rarr;</span></a>
+        </div>
+        <p class="hero-sub">For educators, course creators, and individuals.</p>
+    </div>
+</section>
+
+<!-- Stats -->
+<section class="container reveal">
+    <div class="stats">
+        <div class="stat"><div class="stat-value">&lt;8s</div><div class="stat-label">Generation time</div></div>
+        <div class="stat"><div class="stat-value">100%</div><div class="stat-label">Deterministic</div></div>
+        <div class="stat"><div class="stat-value">10x</div><div class="stat-label">Cheaper</div></div>
+        <div class="stat"><div class="stat-value">1080p</div><div class="stat-label">Output quality</div></div>
+    </div>
+</section>
+
+<!-- Problems -->
+<section class="container">
+    <div class="problems">
+        <div class="section-header reveal"><span class="section-tag">The problem</span><span class="section-title">Why existing tools fail</span></div>
+        <div class="problems-grid reveal">
+            <div class="problem-card"><div class="problem-num">01</div><h3>AI video went cinematic. Education got nothing.</h3><p>Billions invested in Hollywood-style AI video, zero focus on educational animation.</p></div>
+            <div class="problem-card"><div class="problem-num">02</div><h3>Prohibitively expensive.</h3><p>Costs make tools inaccessible to students, educators, and independent creators.</p></div>
+            <div class="problem-card"><div class="problem-num">03</div><h3>Fast tools rely on templates.</h3><p>Template approaches sacrifice quality. Real animation generation takes minutes.</p></div>
+            <div class="problem-card"><div class="problem-num">04</div><h3>No consistency beyond 10 seconds.</h3><p>Diffusion models can't hold visual coherence for longer clips.</p></div>
+            <div class="problem-card"><div class="problem-num">05</div><h3>Inaccurate math visualizations.</h3><p>Existing tools can't produce precise scientific and mathematical visuals.</p></div>
+            <div class="problem-card"><div class="problem-num">06</div><h3>Professional tools take weeks.</h3><p>After Effects and Blender demand expertise for even simple animations.</p></div>
+            <div class="problem-card full"><div class="problem-num">07</div><h3>Built for marketing, not learning.</h3><p>Every tool optimizes for ads and social — not for helping people understand complex topics.</p></div>
+        </div>
+    </div>
+</section>
+
+<!-- How It Works -->
+<section class="container" id="how">
+    <div class="how-section">
+        <h2 class="reveal">How it works</h2>
+        <p class="desc reveal">Prompt to animation in seconds.</p>
+        <div class="flow reveal">
+            <span class="flow-step">Describe</span><span class="flow-arrow">&rarr;</span>
+            <span class="flow-step">Generate</span><span class="flow-arrow">&rarr;</span>
+            <span class="flow-step">Understand</span>
+        </div>
+        <div class="steps-row reveal">
+            <div class="step-item">
+                <div class="step-icon"><svg viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></div>
+                <div class="step-num">01</div><h3>Describe</h3><p>Type what you want to learn — a concept, formula, or process — in plain language.</p>
+            </div>
+            <div class="step-item">
+                <div class="step-icon"><svg viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
+                <div class="step-num">02</div><h3>Generate</h3><p>Axiom creates a precise, beautiful animation deterministically in under 8 seconds.</p>
+            </div>
+            <div class="step-item">
+                <div class="step-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg></div>
+                <div class="step-num">03</div><h3>Understand</h3><p>Complex ideas made visual, accurate, and effortless to grasp.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Team -->
+<section class="container" id="team">
+    <div class="team">
+        <h2 class="reveal">The team</h2>
+        <p class="desc reveal">Engineers obsessed with making educational content beautiful, accurate, and effortless to create.</p>
+        <div class="tags reveal"><span class="tag">MIT</span><span class="tag">Caltech</span></div>
+    </div>
+</section>
+
+<!-- CTA -->
+<section class="container" id="waitlist">
+    <div class="cta reveal">
+        <h2>Get early access</h2>
+        <p class="desc">Waitlist members get first access and founding user pricing.</p>
+        <a href="#" class="btn-primary">Join the waitlist <span class="arrow">&rarr;</span></a>
+    </div>
+</section>
+
+<footer id="contact"><div class="container"><div class="footer-inner"><span>&copy; 2026 Growlee</span><a href="mailto:hello@growlee.ai">hello@growlee.ai</a></div></div></footer>
+
+<script>
+// Reveal
+const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('show'); });
+}, { threshold: 0.15 });
+document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+
+// =====================================================
+// DUAL CANVAS — EM Induction (left) & Field particles (right)
+// =====================================================
+
+// Helper: setup canvas with DPR
+function setupCanvas(id) {
+    const canvas = document.getElementById(id);
+    const ctx = canvas.getContext('2d');
+    const dpr = window.devicePixelRatio || 1;
+    let W, H;
+    function resize() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        W = rect.width; H = rect.height;
+        canvas.width = W * dpr; canvas.height = H * dpr;
+        canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize();
+    window.addEventListener('resize', resize);
+    return { canvas, ctx, dpr, getW: () => { resize(); return W; }, getH: () => { resize(); return H; }, resize, get W() { return W; }, get H() { return H; } };
+}
+
+// ——— LEFT CANVAS: Electromagnetic Induction ———
+(function() {
+    const c = setupCanvas('heroCanvasLeft');
+    const ctx = c.ctx;
+    let t = 0;
+    const currentParticles = [];
+    const emfHistory = [];
+    const MAX_EMF = 150;
+
+    function animate() {
+        requestAnimationFrame(animate);
+        const W = c.W, H = c.H;
+        ctx.clearRect(0, 0, W, H);
+        t += 0.016;
+
+        const cx = W * 0.55;
+        const cy = H * 0.42;
+        const coilW = Math.min(90, W * 0.22);
+        const coilH = Math.min(120, H * 0.16);
+        const angle = t * 1.4;
+        const cosA = Math.cos(angle);
+        const sinA = Math.sin(angle);
+
+        // Magnetic field — flowing dots
+        const fieldSpacing = 28;
+        const numLines = Math.ceil(H / fieldSpacing) + 2;
+        const fieldOffset = (t * 25) % fieldSpacing;
+        for (let i = -1; i < numLines; i++) {
+            const fy = i * fieldSpacing + fieldOffset;
+            const dotSpacing = 18;
+            const numDots = Math.ceil(W / dotSpacing) + 2;
+            const dotOffset = (t * 35) % dotSpacing;
+            for (let d = -1; d < numDots; d++) {
+                const dx = d * dotSpacing + dotOffset;
+                const distToCoil = Math.hypot(dx - cx, fy - cy);
+                const proximity = Math.max(0, 1 - distToCoil / (H * 0.45));
+                ctx.beginPath();
+                ctx.arc(dx, fy, 0.8 + proximity * 0.6, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(100, 140, 220, ' + (0.025 + proximity * 0.06) + ')';
+                ctx.fill();
+            }
+            // Faint lines
+            ctx.beginPath();
+            ctx.moveTo(0, fy); ctx.lineTo(W, fy);
+            ctx.strokeStyle = 'rgba(80, 120, 200, 0.02)';
+            ctx.lineWidth = 0.5;
+            ctx.stroke();
+        }
+
+        // B label
+        ctx.font = '600 11px JetBrains Mono, monospace';
+        ctx.fillStyle = 'rgba(80, 120, 200, 0.2)';
+        ctx.fillText('B \u2192', W * 0.78, cy - coilH * 0.9);
+
+        // Flux lines through coil
+        const flux = Math.abs(cosA);
+        for (let i = 0; i < 6; i++) {
+            const frac = (i + 0.5) / 6;
+            const fy = cy - coilH * 0.4 + frac * coilH * 0.8;
+            ctx.beginPath();
+            ctx.moveTo(cx - 120, fy); ctx.lineTo(cx + 120, fy);
+            ctx.strokeStyle = 'rgba(100, 160, 255, ' + (flux * 0.12) + ')';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+        }
+
+        // Rotating coil
+        const corners = [
+            { x: -coilW/2, y: -coilH/2 }, { x: coilW/2, y: -coilH/2 },
+            { x: coilW/2, y: coilH/2 }, { x: -coilW/2, y: coilH/2 }
+        ];
+        const proj = corners.map(p => ({ x: cx + p.x * cosA, y: cy + p.y }));
+        const emf = Math.abs(sinA);
+
+        // Fill
+        ctx.beginPath();
+        proj.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(255, 200, 80, ' + (0.015 + flux * 0.025) + ')';
+        ctx.fill();
+
+        // Border
+        ctx.beginPath();
+        proj.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+        ctx.closePath();
+        ctx.strokeStyle = 'rgba(255, 200, 80, ' + (0.2 + emf * 0.55) + ')';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Glow
+        if (emf > 0.3) {
+            ctx.shadowColor = 'rgba(255, 200, 80, 0.25)';
+            ctx.shadowBlur = emf * 16;
+            ctx.beginPath();
+            proj.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+            ctx.closePath();
+            ctx.strokeStyle = 'rgba(255, 200, 80, ' + (emf * 0.12) + ')';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+        }
+
+        // Corner dots
+        proj.forEach(p => {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255, 200, 80, ' + (0.2 + emf * 0.55) + ')';
+            ctx.fill();
+        });
+
+        // Rotation axis
+        ctx.beginPath(); ctx.setLineDash([3, 5]);
+        ctx.moveTo(cx, cy - coilH * 0.65); ctx.lineTo(cx, cy + coilH * 0.65);
+        ctx.strokeStyle = 'rgba(255,255,255,0.06)'; ctx.lineWidth = 0.8;
+        ctx.stroke(); ctx.setLineDash([]);
+
+        // omega label
+        ctx.font = '500 9px JetBrains Mono, monospace';
+        ctx.fillStyle = 'rgba(255,255,255,0.12)';
+        ctx.fillText('\u03C9', cx + 10, cy - coilH * 0.7);
+
+        // Current particles
+        if (emf > 0.15 && Math.random() > 0.5) {
+            const dir = cosA > 0 ? 1 : -1;
+            const side = Math.random() > 0.5 ? 0 : 1;
+            const p1 = proj[side === 0 ? 0 : 2];
+            const p2 = proj[side === 0 ? 1 : 3];
+            const f = Math.random();
+            currentParticles.push({
+                x: p1.x + (p2.x - p1.x) * f, y: p1.y + (p2.y - p1.y) * f,
+                vx: (Math.random() - 0.5) * 0.2,
+                vy: dir * (side === 0 ? 1 : -1) * (0.4 + emf * 1.2),
+                life: 50 + Math.random() * 30, maxLife: 80, emf: emf
+            });
+        }
+        for (let i = currentParticles.length - 1; i >= 0; i--) {
+            const p = currentParticles[i];
+            p.x += p.vx; p.y += p.vy; p.life--;
+            if (p.life <= 0) { currentParticles.splice(i, 1); continue; }
+            const a = (p.life / p.maxLife) * p.emf * 0.6;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 1.2 * (p.life / p.maxLife), 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(80, 255, 200, ' + a + ')';
+            ctx.fill();
+        }
+        if (currentParticles.length > 200) currentParticles.splice(0, 80);
+
+        // EMF wave at bottom
+        const waveY = cy + coilH * 0.7 + 50;
+        const waveW = W * 0.7;
+        const waveH = 28;
+        const waveStartX = cx - waveW / 2;
+
+        ctx.beginPath();
+        ctx.moveTo(waveStartX, waveY); ctx.lineTo(waveStartX + waveW, waveY);
+        ctx.strokeStyle = 'rgba(255,255,255,0.04)'; ctx.lineWidth = 0.5; ctx.stroke();
+
+        emfHistory.push(sinA);
+        if (emfHistory.length > MAX_EMF) emfHistory.shift();
+
+        ctx.beginPath();
+        for (let i = 0; i < emfHistory.length; i++) {
+            const x = waveStartX + (i / MAX_EMF) * waveW;
+            const y = waveY - emfHistory[i] * waveH;
+            i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = 'rgba(255, 200, 80, 0.4)';
+        ctx.lineWidth = 1.2; ctx.stroke();
+
+        if (emfHistory.length > 0) {
+            const lx = waveStartX + ((emfHistory.length - 1) / MAX_EMF) * waveW;
+            const ly = waveY - emfHistory[emfHistory.length - 1] * waveH;
+            ctx.beginPath(); ctx.arc(lx, ly, 2.5, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255, 200, 80, 0.7)'; ctx.fill();
+        }
+
+        ctx.font = '500 9px JetBrains Mono, monospace';
+        ctx.fillStyle = 'rgba(255, 200, 80, 0.22)';
+        ctx.fillText('\u03B5 = \u2212d\u03A6/dt', waveStartX, waveY - waveH - 8);
+
+        // Flux bar
+        const fluxBarX = cx + coilW * 0.8 + 20;
+        const fluxBarH = 60;
+        const fluxBarY = cy - fluxBarH / 2;
+        ctx.fillStyle = 'rgba(255,255,255,0.02)';
+        ctx.fillRect(fluxBarX, fluxBarY, 4, fluxBarH);
+        ctx.fillStyle = 'rgba(100, 160, 255, ' + (0.1 + flux * 0.18) + ')';
+        ctx.fillRect(fluxBarX, fluxBarY + fluxBarH - flux * fluxBarH, 4, flux * fluxBarH);
+        ctx.font = '500 7px JetBrains Mono, monospace';
+        ctx.fillStyle = 'rgba(100, 160, 255, 0.2)';
+        ctx.fillText('\u03A6', fluxBarX - 1, fluxBarY - 5);
+
+        // Equation
+        ctx.font = '400 8px JetBrains Mono, monospace';
+        ctx.fillStyle = 'rgba(255,255,255,0.06)';
+        ctx.fillText('\u03A6 = BA cos(\u03C9t)', 10, H - 12);
+    }
+    animate();
+})();
+
+// ——— RIGHT CANVAS: Double Pendulum (Chaotic dynamics) ———
+(function() {
+    const c = setupCanvas('heroCanvasRight');
+    const ctx = c.ctx;
+
+    // Double pendulum state (Lagrangian mechanics)
+    const g = 9.81;
+    const L1 = 100, L2 = 90;
+    const m1 = 10, m2 = 10;
+    let a1 = Math.PI / 2 + 0.1;
+    let a2 = Math.PI / 2 + 0.3;
+    let a1_v = 0, a2_v = 0;
+
+    const trail = [];
+    const MAX_TRAIL = 600;
+    const trailParticles = [];
+
+    function step(dt) {
+        // Equations of motion for double pendulum
+        const num1 = -g * (2 * m1 + m2) * Math.sin(a1);
+        const num2 = -m2 * g * Math.sin(a1 - 2 * a2);
+        const num3 = -2 * Math.sin(a1 - a2) * m2 * (a2_v * a2_v * L2 + a1_v * a1_v * L1 * Math.cos(a1 - a2));
+        const den1 = L1 * (2 * m1 + m2 - m2 * Math.cos(2 * a1 - 2 * a2));
+        const a1_a = (num1 + num2 + num3) / den1;
+
+        const num4 = 2 * Math.sin(a1 - a2);
+        const num5 = a1_v * a1_v * L1 * (m1 + m2) + g * (m1 + m2) * Math.cos(a1) + a2_v * a2_v * L2 * m2 * Math.cos(a1 - a2);
+        const den2 = L2 * (2 * m1 + m2 - m2 * Math.cos(2 * a1 - 2 * a2));
+        const a2_a = (num4 * num5) / den2;
+
+        a1_v += a1_a * dt;
+        a2_v += a2_a * dt;
+        a1 += a1_v * dt;
+        a2 += a2_v * dt;
+
+        // Light damping to keep it going forever without blowing up
+        a1_v *= 0.9999;
+        a2_v *= 0.9999;
+    }
+
+    function animate() {
+        requestAnimationFrame(animate);
+        const W = c.W, H = c.H;
+        ctx.clearRect(0, 0, W, H);
+
+        // Physics substeps for stability
+        const substeps = 4;
+        for (let s = 0; s < substeps; s++) step(0.02 / substeps);
+
+        const pivotX = W * 0.45;
+        const pivotY = H * 0.32;
+        const scale = Math.min(W, H) / 400;
+        const sL1 = L1 * scale;
+        const sL2 = L2 * scale;
+
+        const x1 = pivotX + sL1 * Math.sin(a1);
+        const y1 = pivotY + sL1 * Math.cos(a1);
+        const x2 = x1 + sL2 * Math.sin(a2);
+        const y2 = y1 + sL2 * Math.cos(a2);
+
+        // Store trail
+        trail.push({ x: x2, y: y2 });
+        if (trail.length > MAX_TRAIL) trail.shift();
+
+        // Spawn trail particles occasionally
+        if (Math.random() > 0.6) {
+            const speed = Math.sqrt(a1_v * a1_v + a2_v * a2_v);
+            trailParticles.push({
+                x: x2, y: y2,
+                vx: (Math.random() - 0.5) * speed * 0.3,
+                vy: (Math.random() - 0.5) * speed * 0.3,
+                life: 40 + Math.random() * 30,
+                maxLife: 70,
+                speed: Math.min(speed, 5)
+            });
+        }
+
+        // Update & draw trail particles
+        for (let i = trailParticles.length - 1; i >= 0; i--) {
+            const p = trailParticles[i];
+            p.x += p.vx; p.y += p.vy;
+            p.vx *= 0.97; p.vy *= 0.97;
+            p.life--;
+            if (p.life <= 0) { trailParticles.splice(i, 1); continue; }
+            const alpha = (p.life / p.maxLife) * 0.15 * Math.min(p.speed / 3, 1);
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 1, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255, 160, 100, ' + alpha + ')';
+            ctx.fill();
+        }
+        if (trailParticles.length > 300) trailParticles.splice(0, 100);
+
+        // Draw trail
+        if (trail.length > 2) {
+            for (let i = 1; i < trail.length; i++) {
+                const frac = i / trail.length;
+                const alpha = frac * 0.35;
+                ctx.beginPath();
+                ctx.moveTo(trail[i - 1].x, trail[i - 1].y);
+                ctx.lineTo(trail[i].x, trail[i].y);
+                // Color shifts from blue to warm based on velocity
+                const speed = Math.min(Math.sqrt(a1_v * a1_v + a2_v * a2_v), 5);
+                const r = Math.floor(100 + speed * 30);
+                const g2 = Math.floor(140 + speed * 10);
+                const b = Math.floor(220 - speed * 20);
+                ctx.strokeStyle = 'rgba(' + r + ',' + g2 + ',' + b + ',' + alpha + ')';
+                ctx.lineWidth = 0.8 + frac * 0.8;
+                ctx.stroke();
+            }
+        }
+
+        // Rods
+        ctx.beginPath();
+        ctx.moveTo(pivotX, pivotY);
+        ctx.lineTo(x1, y1);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Pivot point
+        ctx.beginPath();
+        ctx.arc(pivotX, pivotY, 3, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+        ctx.fill();
+
+        // Mass 1
+        const speed1 = Math.abs(a1_v);
+        const glow1 = Math.min(speed1 / 3, 1);
+        ctx.beginPath();
+        ctx.arc(x1, y1, 5 + glow1 * 2, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(140, 180, 255, ' + (0.3 + glow1 * 0.4) + ')';
+        ctx.fill();
+        if (glow1 > 0.3) {
+            ctx.beginPath();
+            ctx.arc(x1, y1, 10 + glow1 * 5, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(140, 180, 255, ' + (glow1 * 0.08) + ')';
+            ctx.fill();
+        }
+
+        // Mass 2
+        const speed2 = Math.abs(a2_v);
+        const glow2 = Math.min(speed2 / 3, 1);
+        ctx.beginPath();
+        ctx.arc(x2, y2, 5 + glow2 * 2, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 160, 100, ' + (0.3 + glow2 * 0.4) + ')';
+        ctx.fill();
+        if (glow2 > 0.3) {
+            ctx.beginPath();
+            ctx.arc(x2, y2, 10 + glow2 * 5, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255, 160, 100, ' + (glow2 * 0.08) + ')';
+            ctx.fill();
+        }
+
+        // Labels
+        ctx.font = '500 8px JetBrains Mono, monospace';
+        ctx.fillStyle = 'rgba(140, 180, 255, 0.2)';
+        ctx.fillText('m\u2081', x1 + 10, y1 - 8);
+        ctx.fillStyle = 'rgba(255, 160, 100, 0.2)';
+        ctx.fillText('m\u2082', x2 + 10, y2 - 8);
+
+        // Length labels on rods
+        ctx.fillStyle = 'rgba(255,255,255,0.07)';
+        ctx.fillText('L\u2081', (pivotX + x1) / 2 + 6, (pivotY + y1) / 2);
+        ctx.fillText('L\u2082', (x1 + x2) / 2 + 6, (y1 + y2) / 2);
+
+        // Angle arcs
+        ctx.beginPath();
+        ctx.arc(pivotX, pivotY, 15, Math.PI * 0.5 - 0.01, a1, a1 > Math.PI * 0.5);
+        ctx.strokeStyle = 'rgba(140, 180, 255, 0.1)';
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(140, 180, 255, 0.1)';
+        ctx.fillText('\u03B8\u2081', pivotX + 18, pivotY + 14);
+
+        // Equation at bottom
+        ctx.font = '400 8px JetBrains Mono, monospace';
+        ctx.fillStyle = 'rgba(255,255,255,0.06)';
+        ctx.fillText('L = T \u2212 V  \u2022  Chaotic dynamics', 10, H - 12);
+    }
+    animate();
+})();
+</script>
+
+</body>
+</html>
